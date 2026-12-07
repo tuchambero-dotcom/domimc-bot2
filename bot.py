@@ -20,7 +20,6 @@ def keep_alive():
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
 keep_alive()
-TOKEN = "MTU3NzA3ODcxMTcyMTc5NTc0Ng.GgVyk0.H1oiv_kRQf9ADjJ5Ii7rYZb70CRNEaLbxcP2CU"
 
 intents = discord.Intents.default()
 intents.message_content = True
