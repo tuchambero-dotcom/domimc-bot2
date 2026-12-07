@@ -2,7 +2,24 @@ import os
 import discord
 from discord.ext import commands
 from discord import ui
+import threading
+import os
+from http.server import HTTPServer, BaseHTTPRequestHandler
 
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot online!")
+    def log_message(self, *args):
+        pass
+
+def keep_alive():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+keep_alive()
 TOKEN = "MTU3NzA3ODcxMTcyMTc5NTc0Ng.GgVyk0.H1oiv_kRQf9ADjJ5Ii7rYZb70CRNEaLbxcP2CU"
 
 intents = discord.Intents.default()
