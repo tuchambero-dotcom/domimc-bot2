@@ -30,7 +30,7 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 
 CATEGORIA_ID = 0
 ROL_MIEMBRO = "Miembro"
-CANAL_BIENVENIDAS_ID = 1577138498257821706
+CANAL_BIENVENIDAS_ID = 
 class RolMiembro(ui.View):
     def __init__(self):
         super().__init__(timeout=None)
@@ -45,11 +45,11 @@ class RolMiembro(ui.View):
             await interaction.response.send_message("Ya tenes el rol Miembro.", ephemeral=True)
             return
         await interaction.user.add_roles(rol)
-        await interaction.response.send_message("Listo! Ya tenes el rol Miembro en DomiMC", ephemeral=True)
+        await interaction.response.send_message("Listo! Ya tenes el rol Usuario en MidasMC", ephemeral=True)
 
 @bot.command()
 async def verificar(ctx):
-    embed = discord.Embed(title="Verificacion | DomiMC", description="Toca el boton para obtener el rol Miembro y acceder a todo el servidor.", color=discord.Color.green())
+    embed = discord.Embed(title="Verificacion MidasMC| ", description="Toca el boton para obtener el rol Miembro y acceder a todo el servidor.", color=discord.Color.green())
     await ctx.send(embed=embed, view=RolMiembro())
 
 class CerrarTicket(ui.View):
@@ -116,14 +116,14 @@ async def panel(ctx):
 @bot.command()
 async def ip(ctx):
     embed = discord.Embed(title="DomiMC - Informacion del Servidor", description="Entra a jugar con nosotros!", color=discord.Color.gold())
-    embed.add_field(name="IP Java", value="Domimc.xyz", inline=False)
-    embed.add_field(name="IP Bedrock", value="play.domimc.xyz", inline=True)
+    embed.add_field(name="IP Java", value="MidasMC.holy.gg", inline=False)
+    embed.add_field(name="IP Bedrock", value="MidasMC", inline=True)
     embed.add_field(name="Puerto Bedrock", value="29496", inline=True)
-    embed.add_field(name="Dueño del Server", value="@DominicanPasta", inline=False)
+    embed.add_field(name="Dueño del Server", value="@ItzQyrvex", inline=False)
     embed.add_field(name="Roles", value="Miembro - Rol principal para jugar y hablar", inline=False)
     await ctx.send(embed=embed)
 
-@bot.command(aliases=["domimc", "mc", "info"])
+@bot.command(aliases=["MidasMC", "mc", "info"])
 async def domi(ctx):
     await ctx.invoke(bot.get_command("ip"))
 
@@ -133,8 +133,8 @@ async def serverinfo(ctx):
     embed = discord.Embed(title=f"Info de {guild.name}", color=discord.Color.blue())
     if guild.icon:
         embed.set_thumbnail(url=guild.icon.url)
-    embed.add_field(name="Dueno", value=guild.owner.mention if guild.owner else "No se pudo obtener", inline=True)
-    embed.add_field(name="Miembros", value=guild.member_count, inline=True)
+    embed.add_field(name="Owner", value=guild.owner.mention if guild.owner else "No se pudo obtener", inline=True)
+    embed.add_field(name="Usuarios", value=guild.member_count, inline=True)
     embed.add_field(name="Canales", value=len(guild.channels), inline=True)
     embed.add_field(name="Roles", value=len(guild.roles), inline=True)
     await ctx.send(embed=embed)
@@ -147,7 +147,7 @@ async def on_ready():
     print(f"Conectado como {bot.user}")
 @bot.event
 async def on_member_join(member):
-    rol = discord.utils.get(member.guild.roles, name="Miembro")
+    rol = discord.utils.get(member.guild.roles, name="Usuario")
     if rol:
         try:
             await member.add_roles(rol)
@@ -161,14 +161,14 @@ async def on_member_join(member):
         return
 
     embed = discord.Embed(
-        title="Bienvenido a DomiMC!",
+        title="Bienvenido a MidasMC!",
         description=f"Hola {member.mention}, bienvenido al servidor oficial.\nEsperamos que disfrutes tu estancia con nosotros!",
         color=discord.Color.gold()
     )
     if member.avatar:
         embed.set_thumbnail(url=member.avatar.url)
-    embed.add_field(name="Miembros actuales", value=f"{member.guild.member_count} usuarios", inline=False)
-    embed.set_footer(text="DomiMC")
+    embed.add_field(name="Usuarios actuales", value=f"{member.guild.member_count} usuarios", inline=False)
+    embed.set_footer(text="MidasMC")
 
     await canal.send(f"Bienvenido/a a {member.mention}!", embed=embed)
 
