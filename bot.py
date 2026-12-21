@@ -30,7 +30,7 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 
 CATEGORIA_ID = 0
 ROL_MIEMBRO = "Miembro"
-CANAL_BIENVENIDAS_ID = 
+CANAL_BIENVENIDAS_ID = 1581687608042463445
 class RolMiembro(ui.View):
     def __init__(self):
         super().__init__(timeout=None)
@@ -45,7 +45,7 @@ class RolMiembro(ui.View):
             await interaction.response.send_message("Ya tenes el rol Miembro.", ephemeral=True)
             return
         await interaction.user.add_roles(rol)
-        await interaction.response.send_message("Listo! Ya tenes el rol Usuario en MidasMC", ephemeral=True)
+        await interaction.response.send_message("Listo! Ya tenes el rol Miembro en MidasMC", ephemeral=True)
 
 @bot.command()
 async def verificar(ctx):
@@ -75,7 +75,7 @@ async def crear_ticket(interaction, tipo, titulo, descripcion, color):
         category=categoria
     )
     embed = discord.Embed(title=titulo, description=descripcion, color=color)
-    embed.add_field(name="Usuario", value=interaction.user.mention, inline=False)
+    embed.add_field(name="Miembro", value=interaction.user.mention, inline=False)
     embed.add_field(name="Tipo", value=tipo, inline=False)
     await canal.send(embed=embed, view=CerrarTicket())
     await interaction.response.send_message(f"Ticket creado: {canal.mention}", ephemeral=True)
@@ -107,7 +107,7 @@ class PanelTickets(ui.View):
 @bot.command()
 async def panel(ctx):
     embed = discord.Embed(
-        title="Tickets | DomiMC",
+        title="Tickets | MidasMC",
         description="Elegi el tipo de ticket que necesitas:\n\nReportar Jugador - Reportar a alguien que rompe las reglas\nApelacion - Apelar un ban / mute\nSoporte General - Dudas o ayuda general\nReportar Bug - Encontraste un error en el server\nRollback - Perdiste cosas por lag / bug y queres recuperarlas",
         color=discord.Color.gold()
     )
@@ -117,10 +117,10 @@ async def panel(ctx):
 async def ip(ctx):
     embed = discord.Embed(title="DomiMC - Informacion del Servidor", description="Entra a jugar con nosotros!", color=discord.Color.gold())
     embed.add_field(name="IP Java", value="MidasMC.holy.gg", inline=False)
-    embed.add_field(name="IP Bedrock", value="MidasMC", inline=True)
-    embed.add_field(name="Puerto Bedrock", value="29496", inline=True)
+    embed.add_field(name="IP Bedrock", value="Proximamente", inline=True)
+    embed.add_field(name="Puerto Bedrock", value="5524", inline=True)
     embed.add_field(name="Dueño del Server", value="@ItzQyrvex", inline=False)
-    embed.add_field(name="Roles", value="Miembro - Rol principal para jugar y hablar", inline=False)
+    embed.add_field(name="Roles", value="Miembro - Rol para jugar y hablar", inline=False)
     await ctx.send(embed=embed)
 
 @bot.command(aliases=["MidasMC", "mc", "info"])
@@ -134,7 +134,7 @@ async def serverinfo(ctx):
     if guild.icon:
         embed.set_thumbnail(url=guild.icon.url)
     embed.add_field(name="Owner", value=guild.owner.mention if guild.owner else "No se pudo obtener", inline=True)
-    embed.add_field(name="Usuarios", value=guild.member_count, inline=True)
+    embed.add_field(name="Miembro", value=guild.member_count, inline=True)
     embed.add_field(name="Canales", value=len(guild.channels), inline=True)
     embed.add_field(name="Roles", value=len(guild.roles), inline=True)
     await ctx.send(embed=embed)
@@ -147,7 +147,7 @@ async def on_ready():
     print(f"Conectado como {bot.user}")
 @bot.event
 async def on_member_join(member):
-    rol = discord.utils.get(member.guild.roles, name="Usuario")
+    rol = discord.utils.get(member.guild.roles, name="Miembro")
     if rol:
         try:
             await member.add_roles(rol)
@@ -167,7 +167,7 @@ async def on_member_join(member):
     )
     if member.avatar:
         embed.set_thumbnail(url=member.avatar.url)
-    embed.add_field(name="Usuarios actuales", value=f"{member.guild.member_count} usuarios", inline=False)
+    embed.add_field(name="Miembros actuales", value=f"{member.guild.member_count} miembros", inline=False)
     embed.set_footer(text="MidasMC")
 
     await canal.send(f"Bienvenido/a a {member.mention}!", embed=embed)
