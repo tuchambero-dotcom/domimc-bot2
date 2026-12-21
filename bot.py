@@ -115,7 +115,7 @@ async def panel(ctx):
 
 @bot.command()
 async def ip(ctx):
-    embed = discord.Embed(title="DomiMC - Informacion del Servidor", description="Entra a jugar con nosotros!", color=discord.Color.gold())
+    embed = discord.Embed(title="MidasMC - Informacion del Servidor", description="Entra a jugar con nosotros!", color=discord.Color.gold())
     embed.add_field(name="IP Java", value="MidasMC.holy.gg", inline=False)
     embed.add_field(name="IP Bedrock", value="Proximamente", inline=True)
     embed.add_field(name="Puerto Bedrock", value="5524", inline=True)
