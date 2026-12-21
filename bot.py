@@ -117,9 +117,9 @@ async def panel(ctx):
 async def ip(ctx):
     embed = discord.Embed(title="MidasMC - Informacion del Servidor", description="Entra a jugar con nosotros!", color=discord.Color.gold())
     embed.add_field(name="IP Java", value="MidasMC.holy.gg", inline=False)
-    embed.add_field(name="IP Bedrock", value="Proximamente", inline=True)
+    embed.add_field(name="IP Bedrock", value="ut07.holy.gg", inline=True)
     embed.add_field(name="Puerto Bedrock", value="5524", inline=True)
-    embed.add_field(name="Dueño del Server", value="@ItzQyrvex", inline=False)
+    embed.add_field(name="Owner del Server", value="@ItzQyrvex", inline=False)
     embed.add_field(name="Roles", value="Miembro - Rol para jugar y hablar", inline=False)
     await ctx.send(embed=embed)
 
