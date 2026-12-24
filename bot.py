@@ -124,7 +124,7 @@ async def ip(ctx):
     await ctx.send(embed=embed)
 
 @bot.command(aliases=["MidasMC", "mc", "info"])
-async def domi(ctx):
+async def midas(ctx):
     await ctx.invoke(bot.get_command("ip"))
 
 @bot.command()
@@ -153,25 +153,33 @@ async def on_member_join(member):
             await member.add_roles(rol)
         except:
             pass
-    canal = member.guild.get_channel(CANAL_BIENVENIDAS_ID)
-    if canal is None:
-        # Si no pusiste ID, busca un canal que se llame bienvenidas
-        canal = discord.utils.get(member.guild.text_channels, name="bienvenidas")
-    if canal is None:
-        return
-
-    embed = discord.Embed(
-        title="Bienvenido a MidasMC!",
-        description=f"Hola {member.mention}, bienvenido al servidor oficial.\nEsperamos que disfrutes tu estancia con nosotros!",
+        canal = member.guild.get_channel(CANAL_BIENVENIDAS_ID)
+        if canal is None:
+            canal = discord.utils.get(member.guild.text_channels, name="bienvenidas")
+        if canal is None:
+                return
+        embed = discord.Embed(
+        title="👑 Bienvenido a MidasMC",
+        description=(
+            f"Hola {member.mention}, nos alegra que te unas a nuestra comunidad.\n\n"
+            "MidasMC es un servidor Survival pensado para jugar, progresar y divertirte con amigos.\n\n"
+            "**Para comenzar**\n"
+            "• Revisá el canal de reglas\n"
+            "• Explorá los canales del servidor\n"
+            "• Presentate ante la comunidad\n\n"
+            "**Información del servidor**\n"
+            "• Modalidad: Fullpvp\n"
+            "• IP: `MidasMC.holy.gg`\n"
+            "• Versión: 1.20 - 1.21\n\n"
+            "Esperamos que disfrutes tu estadía. ¡Buena suerte en tu aventura!"
+        ),
         color=discord.Color.gold()
     )
     if member.avatar:
         embed.set_thumbnail(url=member.avatar.url)
-    embed.add_field(name="Miembros actuales", value=f"{member.guild.member_count} miembros", inline=False)
-    embed.set_footer(text="MidasMC")
-
+       embed.add_field(name="Miembros actuales", value=f"{member.guild.member_count}")
+       embed.set_footer(text="MidasMC")
     await canal.send(f"Bienvenido/a a {member.mention}!", embed=embed)
-
 @bot.event
 async def on_member_remove(member):
     canal = member.guild.get_channel(CANAL_BIENVENIDAS_ID)
