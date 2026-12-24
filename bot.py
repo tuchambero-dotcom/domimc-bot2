@@ -177,8 +177,8 @@ async def on_member_join(member):
     )
     if member.avatar:
         embed.set_thumbnail(url=member.avatar.url)
-       embed.add_field(name="Miembros actuales", value=f"{member.guild.member_count}")
-       embed.set_footer(text="MidasMC")
+        embed.add_field(name="Miembros actuales", value=f"{member.guild.member_count}")
+        embed.set_footer(text="MidasMC")
     await canal.send(f"Bienvenido/a a {member.mention}!", embed=embed)
 @bot.event
 async def on_member_remove(member):
