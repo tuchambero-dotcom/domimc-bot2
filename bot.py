@@ -35,10 +35,10 @@ CATEGORIA_ID = 0
 ROL_MIEMBRO = "Miembro"
 CANAL_BIENVENIDAS_ID = 1581687608042463445
 
-# Configura estos IDs para que salgan como menciones clicables (#reglas, #tickets, #general)
-CANAL_REGLAS_ID = 0
-CANAL_TICKETS_ID = 0
-CANAL_GENERAL_ID = 0
+# IDs de canales para menciones clicables en la bienvenida
+CANAL_REGLAS_ID = 1581686244532822187
+CANAL_TICKETS_ID = 1581687345814700112
+CANAL_GENERAL_ID = 1581684596406493248
 
 # URL directa de imagen (PNG/JPG) para el banner inferior tipo MineOra (opcional)
 BANNER_BIENVENIDAS_URL = ""
