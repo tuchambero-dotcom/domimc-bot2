@@ -1,23 +1,26 @@
 import os
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
 import discord
 from discord.ext import commands
 from discord import ui
-import threading
-import os
-from http.server import HTTPServer, BaseHTTPRequestHandler
+
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b"Bot online!")
+
     def log_message(self, *args):
         pass
+
 
 def keep_alive():
     port = int(os.environ.get("PORT", 10000))
     server = HTTPServer(("0.0.0.0", port), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
+
 
 keep_alive()
 
@@ -31,6 +34,24 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 CATEGORIA_ID = 0
 ROL_MIEMBRO = "Miembro"
 CANAL_BIENVENIDAS_ID = 1581687608042463445
+
+# Configura estos IDs para que salgan como menciones clicables (#reglas, #tickets, #general)
+CANAL_REGLAS_ID = 0
+CANAL_TICKETS_ID = 0
+CANAL_GENERAL_ID = 0
+
+# URL directa de imagen (PNG/JPG) para el banner inferior tipo MineOra (opcional)
+BANNER_BIENVENIDAS_URL = ""
+TIENDA_URL = ""
+
+
+def formato_canal(guild: discord.Guild, canal_id: int, fallback: str) -> str:
+    if canal_id and guild.get_channel(canal_id):
+        return f"<#{canal_id}>"
+    canal = discord.utils.get(guild.text_channels, name=fallback)
+    return canal.mention if canal else f"`#{fallback}`"
+
+
 class RolMiembro(ui.View):
     def __init__(self):
         super().__init__(timeout=None)
@@ -47,10 +68,16 @@ class RolMiembro(ui.View):
         await interaction.user.add_roles(rol)
         await interaction.response.send_message("Listo! Ya tenes el rol Miembro en MidasMC", ephemeral=True)
 
+
 @bot.command()
 async def verificar(ctx):
-    embed = discord.Embed(title="Verificacion MidasMC| ", description="Toca el boton para obtener el rol Miembro y acceder a todo el servidor.", color=discord.Color.green())
+    embed = discord.Embed(
+        title="Verificacion MidasMC | ",
+        description="Toca el boton para obtener el rol Miembro y acceder a todo el servidor.",
+        color=discord.Color.green()
+    )
     await ctx.send(embed=embed, view=RolMiembro())
+
 
 class CerrarTicket(ui.View):
     def __init__(self):
@@ -60,6 +87,7 @@ class CerrarTicket(ui.View):
     async def cerrar(self, interaction: discord.Interaction, button: ui.Button):
         await interaction.response.send_message("Cerrando ticket...", ephemeral=True)
         await interaction.channel.delete()
+
 
 async def crear_ticket(interaction, tipo, titulo, descripcion, color):
     guild = interaction.guild
@@ -79,6 +107,7 @@ async def crear_ticket(interaction, tipo, titulo, descripcion, color):
     embed.add_field(name="Tipo", value=tipo, inline=False)
     await canal.send(embed=embed, view=CerrarTicket())
     await interaction.response.send_message(f"Ticket creado: {canal.mention}", ephemeral=True)
+
 
 class PanelTickets(ui.View):
     def __init__(self):
@@ -104,6 +133,7 @@ class PanelTickets(ui.View):
     async def rollback(self, interaction: discord.Interaction, button: ui.Button):
         await crear_ticket(interaction, "rollback", "Solicitud de Rollback", "Escribi aca:\n1. Tu nick en Minecraft\n2. Que perdiste (items / casa / progreso)\n3. Cuando y como lo perdiste (lag / bug / crasheo)\n4. Pruebas (fotos / video) si tenes", discord.Color.orange())
 
+
 @bot.command()
 async def panel(ctx):
     embed = discord.Embed(
@@ -112,6 +142,7 @@ async def panel(ctx):
         color=discord.Color.gold()
     )
     await ctx.send(embed=embed, view=PanelTickets())
+
 
 @bot.command()
 async def ip(ctx):
@@ -123,9 +154,11 @@ async def ip(ctx):
     embed.add_field(name="Roles", value="Miembro - Rol para jugar y hablar", inline=False)
     await ctx.send(embed=embed)
 
+
 @bot.command(aliases=["MidasMC", "mc", "info"])
 async def midas(ctx):
     await ctx.invoke(bot.get_command("ip"))
+
 
 @bot.command()
 async def serverinfo(ctx):
@@ -139,54 +172,63 @@ async def serverinfo(ctx):
     embed.add_field(name="Roles", value=len(guild.roles), inline=True)
     await ctx.send(embed=embed)
 
+
 @bot.event
 async def on_ready():
     bot.add_view(PanelTickets())
     bot.add_view(CerrarTicket())
     bot.add_view(RolMiembro())
     print(f"Conectado como {bot.user}")
+
+
 @bot.event
 async def on_member_join(member):
-    rol = discord.utils.get(member.guild.roles, name="Miembro")
+    rol = discord.utils.get(member.guild.roles, name=ROL_MIEMBRO)
     if rol:
         try:
             await member.add_roles(rol)
-        except:
+        except discord.Forbidden:
             pass
-        canal = member.guild.get_channel(CANAL_BIENVENIDAS_ID)
-        if canal is None:
-            canal = discord.utils.get(member.guild.text_channels, name="bienvenidas")
-        if canal is None:
-                return
-        embed = discord.Embed(
-        title="👑 Bienvenido a MidasMC",
-        description=(
-            f"Hola {member.mention}, nos alegra que te unas a nuestra comunidad.\n\n"
-            "MidasMC es un servidor Survival pensado para jugar, progresar y divertirte con amigos.\n\n"
-            "**Para comenzar**\n"
-            "• Revisá el canal de reglas\n"
-            "• Explorá los canales del servidor\n"
-            "• Presentate ante la comunidad\n\n"
-            "**Información del servidor**\n"
-            "• Modalidad: Fullpvp\n"
-            "• IP: `MidasMC.holy.gg`\n"
-            "• Versión: 1.20 - 1.21\n\n"
-            "Esperamos que disfrutes tu estadía. ¡Buena suerte en tu aventura!"
-        ),
-        color=discord.Color.gold()
-    )
-    if member.avatar:
-        embed.set_thumbnail(url=member.avatar.url)
-        embed.add_field(name="Miembros actuales", value=f"{member.guild.member_count}")
-        embed.set_footer(text="MidasMC")
-    await canal.send(f"Bienvenido/a a {member.mention}!", embed=embed)
-@bot.event
-async def on_member_remove(member):
+
     canal = member.guild.get_channel(CANAL_BIENVENIDAS_ID)
     if canal is None:
         canal = discord.utils.get(member.guild.text_channels, name="bienvenidas")
     if canal is None:
         return
-    await canal.send(f"{member.name} se fue del servidor, nos vemos!")
-    
+
+    reglas = formato_canal(member.guild, CANAL_REGLAS_ID, "reglas")
+    tickets = formato_canal(member.guild, CANAL_TICKETS_ID, "tickets")
+    general = formato_canal(member.guild, CANAL_GENERAL_ID, "general")
+
+    lineas_conexion = [
+        "> • 🎮 **IP Java:** `MidasMC.holy.gg`",
+        "> • 📱 **IP Bedrock:** `ut07.holy.gg`",
+        "> • 🔌 **Puerto:** `5524`",
+    ]
+    if TIENDA_URL:
+        lineas_conexion.append(f"> • 🛒 **Tienda:** {TIENDA_URL}")
+
+    descripcion = (
+        f"¡Bienvenido {member.mention}! Esperamos que disfrutes tu estadía en **MidasMC**.\n\n"
+        f"> • 📜 {reglas}\n"
+        f"> • 🎫 {tickets}\n"
+        f"> • 💬 {general}\n\n"
+        "• **Te dejamos información para entrar:**\n"
+        + "\n".join(lineas_conexion)
+    )
+
+    embed = discord.Embed(
+        description=descripcion,
+        color=discord.Color.from_rgb(245, 158, 11)
+    )
+    embed.set_author(name="MidasMC Network", icon_url=member.guild.icon.url if member.guild.icon else None)
+    if member.display_avatar:
+        embed.set_thumbnail(url=member.display_avatar.url)
+    if BANNER_BIENVENIDAS_URL:
+        embed.set_image(url=BANNER_BIENVENIDAS_URL)
+    embed.set_footer(text=f"Miembro #{member.guild.member_count} • MidasMC")
+
+    await canal.send(embed=embed)
+
+
 bot.run(os.getenv("TOKEN"))
