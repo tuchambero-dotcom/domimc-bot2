@@ -231,4 +231,12 @@ async def on_member_join(member):
     await canal.send(embed=embed)
 
 
+@bot.command()
+@commands.has_permissions(administrator=True)
+async def testbienvenida(ctx, miembro: discord.Member = None):
+    objetivo = miembro or ctx.author
+    await on_member_join(objetivo)
+    await ctx.send(f"Prueba enviada para {objetivo.mention}.", delete_after=5)
+
+
 bot.run(os.getenv("TOKEN"))
