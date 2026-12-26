@@ -31,6 +31,10 @@ intents.guilds = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 
+# ── Identidad visual (Ámbar / Dorado #F59E0B) ────────────────────────────────
+COLOR_AMBAR = discord.Color.from_rgb(245, 158, 11)
+COLOR_PELIGRO = discord.Color.from_rgb(217, 119, 6)
+
 CATEGORIA_ID = 0
 ROL_MIEMBRO = "Miembro"
 CANAL_BIENVENIDAS_ID = 1581687608042463445
@@ -45,9 +49,10 @@ EMOJI_IP_JAVA = "<:controlip:0>"
 EMOJI_IP_BEDROCK = "<:cable1:0>"
 EMOJI_PUERTO = "<:celular:0>"
 
-# URL directa de imagen (PNG/JPG) para el banner inferior tipo MineOra (opcional)
+# URL directa de imagen (PNG/JPG) para el banner inferior (opcional)
 BANNER_BIENVENIDAS_URL = ""
 TIENDA_URL = ""
+ESTADO_BOT = "midasmc.holy.gg • 1.20 - 1.21"
 
 
 def formato_canal(guild: discord.Guild, canal_id: int, fallback: str) -> str:
@@ -71,29 +76,54 @@ def resolver_emoji(guild: discord.Guild, valor: str) -> str:
     return f":{nombre}:"
 
 
+def embed_base(guild: discord.Guild | None, titulo: str | None = None, descripcion: str | None = None) -> discord.Embed:
+    embed = discord.Embed(title=titulo, description=descripcion, color=COLOR_AMBAR)
+    icon_url = guild.icon.url if guild and guild.icon else None
+    embed.set_author(name="ᴍɪᴅᴀꜱᴍᴄ ɴᴇᴛᴡᴏʀᴋ", icon_url=icon_url)
+    embed.set_footer(text="MidasMC • Bot Oficial")
+    return embed
+
+
 class RolMiembro(ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @ui.button(label="Obtener rol Miembro", style=discord.ButtonStyle.green, custom_id="rol_miembro")
+    @ui.button(
+        label="Obtener rol Miembro",
+        emoji="✦",
+        style=discord.ButtonStyle.secondary,
+        custom_id="rol_miembro",
+    )
     async def dar_rol(self, interaction: discord.Interaction, button: ui.Button):
         rol = discord.utils.get(interaction.guild.roles, name=ROL_MIEMBRO)
         if not rol:
-            await interaction.response.send_message("No encontre el rol Miembro, avisale a un admin.", ephemeral=True)
+            await interaction.response.send_message(
+                "No encontré el rol **Miembro**. Avisa a un administrador.",
+                ephemeral=True,
+            )
             return
         if rol in interaction.user.roles:
-            await interaction.response.send_message("Ya tenes el rol Miembro.", ephemeral=True)
+            await interaction.response.send_message(
+                "Ya tienes el rol **Miembro** asignado.",
+                ephemeral=True,
+            )
             return
         await interaction.user.add_roles(rol)
-        await interaction.response.send_message("Listo! Ya tenes el rol Miembro en MidasMC", ephemeral=True)
+        await interaction.response.send_message(
+            "Listo. Ya tienes el rol **Miembro** en **MidasMC**.",
+            ephemeral=True,
+        )
 
 
 @bot.command()
 async def verificar(ctx):
-    embed = discord.Embed(
-        title="Verificacion MidasMC | ",
-        description="Toca el boton para obtener el rol Miembro y acceder a todo el servidor.",
-        color=discord.Color.green()
+    embed = embed_base(
+        ctx.guild,
+        titulo="ᴠᴇʀɪꜰɪᴄᴀᴄɪóɴ • ᴍɪᴅᴀꜱᴍᴄ",
+        description=(
+            "Pulsa el botón inferior para recibir el rol **Miembro** "
+            "y desbloquear el acceso completo al servidor."
+        ),
     )
     await ctx.send(embed=embed, view=RolMiembro())
 
@@ -102,75 +132,122 @@ class CerrarTicket(ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @ui.button(label="Cerrar Ticket", style=discord.ButtonStyle.red, custom_id="cerrar_ticket")
+    @ui.button(
+        label="Cerrar Ticket",
+        emoji="✖",
+        style=discord.ButtonStyle.danger,
+        custom_id="cerrar_ticket",
+    )
     async def cerrar(self, interaction: discord.Interaction, button: ui.Button):
         await interaction.response.send_message("Cerrando ticket...", ephemeral=True)
         await interaction.channel.delete()
 
 
-async def crear_ticket(interaction, tipo, titulo, descripcion, color):
+async def crear_ticket(interaction, tipo, titulo, descripcion, color=COLOR_AMBAR):
     guild = interaction.guild
     categoria = guild.get_channel(CATEGORIA_ID) if CATEGORIA_ID != 0 else None
     overwrites = {
         guild.default_role: discord.PermissionOverwrite(view_channel=False),
-        interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True),
-        guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True)
+        interaction.user: discord.PermissionOverwrite(
+            view_channel=True, send_messages=True, read_message_history=True
+        ),
+        guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True),
     }
     canal = await guild.create_text_channel(
         name=f"{tipo}-{interaction.user.name}",
         overwrites=overwrites,
-        category=categoria
+        category=categoria,
     )
-    embed = discord.Embed(title=titulo, description=descripcion, color=color)
-    embed.add_field(name="Miembro", value=interaction.user.mention, inline=False)
-    embed.add_field(name="Tipo", value=tipo, inline=False)
+    embed = discord.Embed(title=titulo, description=f"> {descripcion.replace(chr(10), chr(10) + '> ')}", color=color)
+    embed.set_author(name="ᴍɪᴅᴀꜱᴍᴄ • ꜱᴏᴘᴏʀᴛᴇ", icon_url=guild.icon.url if guild.icon else None)
+    embed.add_field(name="Miembro", value=interaction.user.mention, inline=True)
+    embed.add_field(name="Categoría", value=f"`{tipo}`", inline=True)
+    embed.set_footer(text="MidasMC • Usa el botón para cerrar al terminar")
     await canal.send(embed=embed, view=CerrarTicket())
-    await interaction.response.send_message(f"Ticket creado: {canal.mention}", ephemeral=True)
+    await interaction.response.send_message(f"Ticket creado en {canal.mention}.", ephemeral=True)
 
 
 class PanelTickets(ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @ui.button(label="Reportar Jugador", style=discord.ButtonStyle.red, custom_id="ticket_reportar")
+    @ui.button(label="Reportar Jugador", emoji="🛡️", style=discord.ButtonStyle.secondary, custom_id="ticket_reportar")
     async def reportar(self, interaction: discord.Interaction, button: ui.Button):
-        await crear_ticket(interaction, "reporte", "Reporte de Jugador", "Escribi aca:\n1. Nombre del jugador que reportas\n2. Que hizo\n3. Pruebas (fotos / video)\n4. Cuando paso", discord.Color.red())
+        await crear_ticket(
+            interaction,
+            "reporte",
+            "🛡️ Reporte de Jugador",
+            "Escribe aquí:\n1. Nombre del jugador\n2. Qué ocurrió\n3. Pruebas (capturas / video)\n4. Fecha y hora",
+            COLOR_PELIGRO,
+        )
 
-    @ui.button(label="Apelacion", style=discord.ButtonStyle.blurple, custom_id="ticket_apelacion")
+    @ui.button(label="Apelación", emoji="⚖️", style=discord.ButtonStyle.secondary, custom_id="ticket_apelacion")
     async def apelacion(self, interaction: discord.Interaction, button: ui.Button):
-        await crear_ticket(interaction, "apelacion", "Apelacion de Sancion", "Escribi aca:\n1. Tu nick en Minecraft\n2. Por que te sancionaron\n3. Por que crees que deberias ser desbaneado / desmuteado\n4. Pruebas si tenes", discord.Color.blurple())
+        await crear_ticket(
+            interaction,
+            "apelacion",
+            "⚖️ Apelación de Sanción",
+            "Escribe aquí:\n1. Tu nick en Minecraft\n2. Motivo de la sanción\n3. Por qué debería revisarse\n4. Pruebas (si tienes)",
+            COLOR_AMBAR,
+        )
 
-    @ui.button(label="Soporte General", style=discord.ButtonStyle.green, custom_id="ticket_soporte")
+    @ui.button(label="Soporte General", emoji="💬", style=discord.ButtonStyle.primary, custom_id="ticket_soporte")
     async def soporte(self, interaction: discord.Interaction, button: ui.Button):
-        await crear_ticket(interaction, "soporte", "Soporte General", "Contanos en que te ayudamos. Un staff te va a atender pronto.", discord.Color.green())
+        await crear_ticket(
+            interaction,
+            "soporte",
+            "💬 Soporte General",
+            "Cuéntanos en qué te ayudamos. Un miembro del staff te responderá pronto.",
+            COLOR_AMBAR,
+        )
 
-    @ui.button(label="Reportar Bug", style=discord.ButtonStyle.gray, custom_id="ticket_bug")
+    @ui.button(label="Reportar Bug", emoji="🐞", style=discord.ButtonStyle.secondary, custom_id="ticket_bug")
     async def bug(self, interaction: discord.Interaction, button: ui.Button):
-        await crear_ticket(interaction, "bug", "Reporte de Bug", "Escribi aca:\n1. Que bug encontraste\n2. Donde paso (modalidad / zona)\n3. Como reproducirlo\n4. Fotos / video si tenes", discord.Color.dark_grey())
+        await crear_ticket(
+            interaction,
+            "bug",
+            "🐞 Reporte de Bug",
+            "Escribe aquí:\n1. Error encontrado\n2. Modalidad o zona\n3. Cómo reproducirlo\n4. Capturas / video",
+            COLOR_AMBAR,
+        )
 
-    @ui.button(label="Rollback", style=discord.ButtonStyle.blurple, custom_id="ticket_rollback")
+    @ui.button(label="Rollback", emoji="⏪", style=discord.ButtonStyle.secondary, custom_id="ticket_rollback")
     async def rollback(self, interaction: discord.Interaction, button: ui.Button):
-        await crear_ticket(interaction, "rollback", "Solicitud de Rollback", "Escribi aca:\n1. Tu nick en Minecraft\n2. Que perdiste (items / casa / progreso)\n3. Cuando y como lo perdiste (lag / bug / crasheo)\n4. Pruebas (fotos / video) si tenes", discord.Color.orange())
+        await crear_ticket(
+            interaction,
+            "rollback",
+            "⏪ Solicitud de Rollback",
+            "Escribe aquí:\n1. Tu nick en Minecraft\n2. Qué perdiste (ítems / base / progreso)\n3. Cuándo y cómo ocurrió\n4. Pruebas (si tienes)",
+            COLOR_AMBAR,
+        )
 
 
 @bot.command()
 async def panel(ctx):
-    embed = discord.Embed(
-        title="Tickets | MidasMC",
-        description="Elegi el tipo de ticket que necesitas:\n\nReportar Jugador - Reportar a alguien que rompe las reglas\nApelacion - Apelar un ban / mute\nSoporte General - Dudas o ayuda general\nReportar Bug - Encontraste un error en el server\nRollback - Perdiste cosas por lag / bug y queres recuperarlas",
-        color=discord.Color.gold()
+    descripcion = (
+        "Selecciona la categoría correspondiente para abrir un canal privado con el staff:\n\n"
+        "> • 🛡️ **Reportar Jugador** — Incumplimiento de normas\n"
+        "> • ⚖️ **Apelación** — Revisión de ban o mute\n"
+        "> • 💬 **Soporte General** — Dudas o ayuda\n"
+        "> • 🐞 **Reportar Bug** — Fallos en el servidor\n"
+        "> • ⏪ **Rollback** — Pérdida por lag o error"
     )
+    embed = embed_base(ctx.guild, titulo="ᴛɪᴄᴋᴇᴛꜱ • ᴍɪᴅᴀꜱᴍᴄ", descripcion=descripcion)
     await ctx.send(embed=embed, view=PanelTickets())
 
 
 @bot.command()
 async def ip(ctx):
-    embed = discord.Embed(title="MidasMC - Informacion del Servidor", description="Entra a jugar con nosotros!", color=discord.Color.gold())
-    embed.add_field(name="IP Java", value="midasmc.holy.gg", inline=False)
-    embed.add_field(name="IP Bedrock", value="ut07.holy.gg", inline=True)
-    embed.add_field(name="Puerto Bedrock", value="5524", inline=True)
-    embed.add_field(name="Owner del Server", value="@ItzQyrvex", inline=False)
-    embed.add_field(name="Roles", value="Miembro - Rol para jugar y hablar", inline=False)
+    embed = embed_base(
+        ctx.guild,
+        titulo="ᴄᴏɴᴇxɪóɴ • ᴍɪᴅᴀꜱᴍᴄ",
+        description="Conéctate desde Java o Bedrock con los siguientes datos:",
+    )
+    embed.add_field(name="IP Java", value="`midasmc.holy.gg`", inline=False)
+    embed.add_field(name="IP Bedrock", value="`ut07.holy.gg`", inline=True)
+    embed.add_field(name="Puerto", value="`5524`", inline=True)
+    embed.add_field(name="Owner", value="@ItzQyrvex", inline=False)
+    embed.add_field(name="Rol Base", value="Miembro", inline=False)
     await ctx.send(embed=embed)
 
 
@@ -182,13 +259,13 @@ async def midas(ctx):
 @bot.command()
 async def serverinfo(ctx):
     guild = ctx.guild
-    embed = discord.Embed(title=f"Info de {guild.name}", color=discord.Color.blue())
+    embed = embed_base(guild, titulo=f"ɪɴꜰᴏ • {guild.name}")
     if guild.icon:
         embed.set_thumbnail(url=guild.icon.url)
-    embed.add_field(name="Owner", value=guild.owner.mention if guild.owner else "No se pudo obtener", inline=True)
-    embed.add_field(name="Miembro", value=guild.member_count, inline=True)
-    embed.add_field(name="Canales", value=len(guild.channels), inline=True)
-    embed.add_field(name="Roles", value=len(guild.roles), inline=True)
+    embed.add_field(name="Owner", value=guild.owner.mention if guild.owner else "No disponible", inline=True)
+    embed.add_field(name="Miembros", value=f"`{guild.member_count}`", inline=True)
+    embed.add_field(name="Canales", value=f"`{len(guild.channels)}`", inline=True)
+    embed.add_field(name="Roles", value=f"`{len(guild.roles)}`", inline=True)
     await ctx.send(embed=embed)
 
 
@@ -197,6 +274,10 @@ async def on_ready():
     bot.add_view(PanelTickets())
     bot.add_view(CerrarTicket())
     bot.add_view(RolMiembro())
+    await bot.change_presence(
+        status=discord.Status.online,
+        activity=discord.Game(name=ESTADO_BOT),
+    )
     print(f"Conectado como {bot.user}")
 
 
@@ -240,11 +321,11 @@ async def on_member_join(member):
         + "\n".join(lineas_conexion)
     )
 
-    embed = discord.Embed(
-        description=descripcion,
-        color=discord.Color.from_rgb(245, 158, 11)
+    embed = discord.Embed(description=descripcion, color=COLOR_AMBAR)
+    embed.set_author(
+        name="ᴍɪᴅᴀꜱᴍᴄ ɴᴇᴛᴡᴏʀᴋ",
+        icon_url=member.guild.icon.url if member.guild.icon else None,
     )
-    embed.set_author(name="MidasMC Network", icon_url=member.guild.icon.url if member.guild.icon else None)
     if member.display_avatar:
         embed.set_thumbnail(url=member.display_avatar.url)
     if BANNER_BIENVENIDAS_URL:
