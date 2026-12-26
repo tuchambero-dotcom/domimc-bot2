@@ -40,11 +40,10 @@ CANAL_REGLAS_ID = 1581686244532822187
 CANAL_TICKETS_ID = 1581687345814700112
 CANAL_GENERAL_ID = 1581684596406493248
 
-# Emojis personalizados para las líneas de conexión:
-# Usa <:nombre:ID> (o <a:nombre:ID> si es animado) para asegurar que se vean.
-EMOJI_IP_JAVA = "controlip"
-EMOJI_IP_BEDROCK = "cable1"
-EMOJI_PUERTO = "celular"
+# Pega aquí el formato completo: "<:controlip:ID>", "<:cable1:ID>", "<:celular:ID>"
+EMOJI_IP_JAVA = "<:controlip:0>"
+EMOJI_IP_BEDROCK = "<:cable1:0>"
+EMOJI_PUERTO = "<:celular:0>"
 
 # URL directa de imagen (PNG/JPG) para el banner inferior tipo MineOra (opcional)
 BANNER_BIENVENIDAS_URL = ""
@@ -63,9 +62,9 @@ def formato_canal(guild: discord.Guild, canal_id: int, fallback: str) -> str:
 
 def resolver_emoji(guild: discord.Guild, valor: str) -> str:
     valor = valor.strip()
-    if valor.startswith("<") and valor.endswith(">"):
+    if valor.startswith("<") and valor.endswith(">") and not valor.endswith(":0>"):
         return valor
-    nombre = valor.strip(":")
+    nombre = valor.strip("<>").split(":")[1] if ":" in valor else valor.strip(":")
     emoji = discord.utils.get(guild.emojis, name=nombre)
     if emoji:
         return str(emoji)
@@ -167,7 +166,7 @@ async def panel(ctx):
 @bot.command()
 async def ip(ctx):
     embed = discord.Embed(title="MidasMC - Informacion del Servidor", description="Entra a jugar con nosotros!", color=discord.Color.gold())
-    embed.add_field(name="IP Java", value="MidasMC.holy.gg", inline=False)
+    embed.add_field(name="IP Java", value="midasmc.holy.gg", inline=False)
     embed.add_field(name="IP Bedrock", value="ut07.holy.gg", inline=True)
     embed.add_field(name="Puerto Bedrock", value="5524", inline=True)
     embed.add_field(name="Owner del Server", value="@ItzQyrvex", inline=False)
@@ -225,7 +224,7 @@ async def on_member_join(member):
     emoji_puerto = resolver_emoji(member.guild, EMOJI_PUERTO)
 
     lineas_conexion = [
-        f"> • {emoji_ip_java} **IP Java:** `MidasMC.holy.gg`",
+        f"> • {emoji_ip_java} **IP Java:** `midasmc.holy.gg`",
         f"> • {emoji_ip_bedrock} **IP Bedrock:** `ut07.holy.gg`",
         f"> • {emoji_puerto} **Puerto:** `5524`",
     ]
