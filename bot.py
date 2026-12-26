@@ -40,16 +40,36 @@ CANAL_REGLAS_ID = 1581686244532822187
 CANAL_TICKETS_ID = 1581687345814700112
 CANAL_GENERAL_ID = 1581684596406493248
 
+# Emojis personalizados del servidor:
+# Usa el formato completo <:nombre:ID> (o <a:nombre:ID> si es animado), o solo el nombre si buscas en el guild.
+EMOJI_REGLAS = "reglas"
+EMOJI_TICKETS = "Tickets"
+EMOJI_MUNDOS = "Mundos"
+
 # URL directa de imagen (PNG/JPG) para el banner inferior tipo MineOra (opcional)
 BANNER_BIENVENIDAS_URL = ""
 TIENDA_URL = ""
 
 
 def formato_canal(guild: discord.Guild, canal_id: int, fallback: str) -> str:
-    if canal_id and guild.get_channel(canal_id):
+    if canal_id:
+        canal = guild.get_channel(canal_id)
+        if canal:
+            return canal.mention
         return f"<#{canal_id}>"
     canal = discord.utils.get(guild.text_channels, name=fallback)
-    return canal.mention if canal else f"`#{fallback}`"
+    return canal.mention if canal else f"#{fallback}"
+
+
+def resolver_emoji(guild: discord.Guild, valor: str) -> str:
+    valor = valor.strip()
+    if valor.startswith("<") and valor.endswith(">"):
+        return valor
+    nombre = valor.strip(":")
+    emoji = discord.utils.get(guild.emojis, name=nombre)
+    if emoji:
+        return str(emoji)
+    return f":{nombre}:"
 
 
 class RolMiembro(ui.View):
@@ -200,6 +220,10 @@ async def on_member_join(member):
     tickets = formato_canal(member.guild, CANAL_TICKETS_ID, "tickets")
     general = formato_canal(member.guild, CANAL_GENERAL_ID, "general")
 
+    emoji_reglas = resolver_emoji(member.guild, EMOJI_REGLAS)
+    emoji_tickets = resolver_emoji(member.guild, EMOJI_TICKETS)
+    emoji_mundos = resolver_emoji(member.guild, EMOJI_MUNDOS)
+
     lineas_conexion = [
         "> • 🎮 **IP Java:** `MidasMC.holy.gg`",
         "> • 📱 **IP Bedrock:** `ut07.holy.gg`",
@@ -210,9 +234,9 @@ async def on_member_join(member):
 
     descripcion = (
         f"¡Bienvenido {member.mention}! Esperamos que disfrutes tu estadía en **MidasMC**.\n\n"
-        f"> • 📜 {reglas}\n"
-        f"> • 🎫 {tickets}\n"
-        f"> • 💬 {general}\n\n"
+        f"> • {emoji_reglas} {reglas}\n"
+        f"> • {emoji_tickets} {tickets}\n"
+        f"> • {emoji_mundos} {general}\n\n"
         "• **Te dejamos información para entrar:**\n"
         + "\n".join(lineas_conexion)
     )
