@@ -295,7 +295,7 @@ async def verificar(ctx):
 async def tickets(ctx):
     embed = embed_base(
         ctx.guild,
-        titulo="SOPORTE • MIDASMC",
+        titulo="SOPORTE • DomiMC",
         descripcion="Selecciona una categoría para abrir tu ticket.",
     )
     await ctx.send(embed=embed, view=PanelTickets())
