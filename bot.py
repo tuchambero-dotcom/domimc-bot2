@@ -135,14 +135,15 @@ def construir_embed_bienvenida(member: discord.Member) -> tuple[discord.Embed, d
     )
 
     archivo = None
-    if BANNER_BIENVENIDAS_PATH and os.path.exists(BANNER_BIENVENIDAS_PATH):
-        nombre_archivo = os.path.basename(BANNER_BIENVENIDAS_PATH)
-        archivo = discord.File(BANNER_BIENVENIDAS_PATH, filename=nombre_archivo)
-        embed.set_image(url=f"attachment://{nombre_archivo}")
-    elif BANNER_BIENVENIDAS_URL:
-        embed.set_image(url=BANNER_BIENVENIDAS_URL)
+    archivo = None
+if BANNER_BIENVENDAS_PATH and os.path.exists(BANNER_BIENVENDAS_PATH):
+    nombre_archivo = os.path.basename(BANNER_BIENVENDAS_PATH)
+    archivo = discord.File(BANNER_BIENVENDAS_PATH, filename=nombre_archivo)
+    embed.set_image(url=f"attachment://{nombre_archivo}")
+elif BANNER_BIENVENDAS_URL:
+    embed.set_image(url=BANNER_BIENVENDAS_URL)
 
-    return embed, archivo
+return embed, archivo
 
 
 class RolMiembro(ui.View):
