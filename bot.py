@@ -277,7 +277,7 @@ async def verificar(ctx):
     embed = embed_base(
         ctx.guild,
         titulo="VERIFICACIÓN • DOMIMC",
-        description=(
+        descripcion=(
             "Pulsa el botón inferior para recibir el rol **Miembro** "
             "y desbloquear el acceso completo al servidor."
         ),
@@ -291,7 +291,7 @@ async def tickets(ctx):
     embed = embed_base(
         ctx.guild,
         titulo="SOPORTE • MIDASMC",
-        description="Selecciona una categoría para abrir tu ticket.",
+        descripcion="Selecciona una categoría para abrir tu ticket.",
     )
     await ctx.send(embed=embed, view=PanelTickets())
 
