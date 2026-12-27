@@ -151,7 +151,7 @@ class RolMiembro(ui.View):
 
     @ui.button(
         label="Obtener rol Miembro",
-        emoji="✦",
+        emoji="✅",
         style=discord.ButtonStyle.secondary,
         custom_id="rol_miembro",
     )
