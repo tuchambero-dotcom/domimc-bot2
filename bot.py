@@ -30,7 +30,13 @@ intents.members = True
 intents.guilds = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
+@bot.event
+async def on_message(message):
+    if message.author.bot:
+        return
 
+    print(f"RECIBI MENSAJE: {message.content}")
+    await bot.process_commands(message)
 # ── Identidad visual (Ámbar / Dorado #F59E0B) ────────────────────────────────
 COLOR_AMBAR = discord.Color.from_rgb(245, 158, 11)
 COLOR_PELIGRO = discord.Color.from_rgb(217, 119, 6)
