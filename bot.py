@@ -50,7 +50,7 @@ EMOJI_IP_BEDROCK = "<:cable1:0>"
 EMOJI_PUERTO = "<:celular:0>"
 
 # Banner local en la raíz del repo (GitHub)
-BANNER_BIENVENIDAS_PATH = "Gemini_Generated_Image.jpeg"
+BANNER_BIENVENDAS_PATH = "file_000000002960920e82ef0137fb8f32c2.png"
 BANNER_BIENVENIDAS_URL = ""
 
 IP_JAVA = "midasmc.holy.gg"
