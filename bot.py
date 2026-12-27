@@ -1,10 +1,137 @@
+
 import os
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
+
 import discord
 from discord.ext import commands
-from discord import ui
 
+
+# ==========================================
+# CONFIGURACIÓN
+# ==========================================
+
+TOKEN = os.environ.get("DISCORD_TOKEN") or os.environ.get("TOKEN")
+
+ROL_MIEMBRO = "Miembro"
+
+CANAL_BIENVENIDAS_ID = 1577138498257821706
+CANAL_REGLAS_ID = 1577138490750144617
+CANAL_TICKETS_ID = 1577138769008664728
+CANAL_GENERAL_ID = 1577138719687835680
+
+BANNER_BIENVENDAS_PATH = "file_000000002960920e82ef0137fb8f32c2.png"
+BANNER_BIENVENIDAS_URL = ""
+
+IP_JAVA = "Domimc.xyz"
+IP_BEDROCK = "Play.domimc.xyz"
+PUERTO_BEDROCK = "17693"
+
+TIENDA_URL = ""
+MODALIDAD_PRINCIPAL = "FullPvP"
+ESTADO_BOT = "236 Personas | FullPvP"
+
+COLOR_AMBAR = discord.Color.from_rgb(255, 170, 50)
+
+
+# ==========================================
+# CATEGORÍAS Y FORMULARIOS
+# ==========================================
+
+CATEGORIAS_TICKETS = {
+    "soporte": {
+        "nombre": "Soporte",
+        "id": 1586640937789030490,
+        "emoji": "🛠️",
+        "preguntas": [
+            ("Nick de Minecraft", "Tu nick de Minecraft"),
+            ("¿Cuál es tu duda?", "Explicá tu duda o problema"),
+            ("¿Desde cuándo sucede?", "Desde cuándo te sucede")
+        ]
+    },
+    "reportar-user": {
+        "nombre": "Reportar user",
+        "id": 1586640488134344854,
+        "emoji": "🚨",
+        "preguntas": [
+            ("Tu nick", "Tu nick de Minecraft"),
+            ("Nick del reportado", "Nick del usuario que reportás"),
+            ("Motivo del reporte", "Explicá por qué lo reportás"),
+            ("Pruebas", "Indicá dónde están las pruebas")
+        ]
+    },
+    "tienda": {
+        "nombre": "Tienda",
+        "id": 1586640032545120306,
+        "emoji": "🛒",
+        "preguntas": [
+            ("Nick de Minecraft", "Tu nick de Minecraft"),
+            ("Producto", "Qué producto compraste o querés comprar"),
+            ("Consulta", "Explicá tu problema o consulta"),
+            ("Comprobante", "¿Tenés comprobante de pago?")
+        ]
+    },
+    "apelaciones": {
+        "nombre": "Apelaciones",
+        "id": 1586640210643386478,
+        "emoji": "⚖️",
+        "preguntas": [
+            ("Nick de Minecraft", "Tu nick de Minecraft"),
+            ("Sanción recibida", "Qué sanción recibiste"),
+            ("Motivo", "Por qué debería retirarse"),
+            ("Staff", "Quién te sancionó")
+        ]
+    },
+    "unregister": {
+        "nombre": "Unregister",
+        "id": 1586639874512126064,
+        "emoji": "🔓",
+        "preguntas": [
+            ("Nick de Minecraft", "Tu nick de Minecraft"),
+            ("Motivo", "Por qué necesitás unregister"),
+            ("Problema", "Explicá tu problema para ingresar")
+        ]
+    },
+    "estafas": {
+        "nombre": "Estafas",
+        "id": 1586640334337605653,
+        "emoji": "💰",
+        "preguntas": [
+            ("Tu nick", "Tu nick de Minecraft"),
+            ("Usuario involucrado", "Nick del usuario involucrado"),
+            ("¿Qué ocurrió?", "Explicá qué sucedió"),
+            ("Pruebas", "Indicá dónde están las pruebas")
+        ]
+    },
+    "rollback": {
+        "nombre": "Rollback",
+        "id": 1586638519068135497,
+        "emoji": "🔄",
+        "preguntas": [
+            ("Nick de Minecraft", "Tu nick de Minecraft"),
+            ("¿Qué recuperar?", "Qué necesitás recuperar"),
+            ("Lugar", "En qué lugar ocurrió"),
+            ("Fecha", "Cuándo ocurrió aproximadamente")
+        ]
+    },
+    "media-apply": {
+        "nombre": "Media Apply",
+        "id": 1586638968823222282,
+        "emoji": "🎥",
+        "preguntas": [
+            ("Nick de Minecraft", "Tu nick de Minecraft"),
+            ("Plataforma", "Qué plataforma utilizás"),
+            ("Seguidores", "Cuántos seguidores tenés"),
+            ("Perfil", "Enlace de tu perfil"),
+            ("¿Por qué Media?", "Por qué querés ser Media")
+        ]
+    }
+}
+
+
+# ==========================================
+# SERVIDOR PARA RENDER
+# ==========================================
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -12,24 +139,376 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b"Bot online!")
 
-    def log_message(self, *args):
+    def log_message(self, format, *args):
         pass
 
 
 def keep_alive():
     port = int(os.environ.get("PORT", 10000))
     server = HTTPServer(("0.0.0.0", port), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    threading.Thread(
+        target=server.serve_forever,
+        daemon=True
+    ).start()
 
 
-keep_alive()
+# ==========================================
+# BOT E INTENTS
+# ==========================================
 
 intents = discord.Intents.default()
-intents.message_content = True
 intents.members = True
-intents.guilds = True
+intents.message_content = True
+intents.presences = True
 
-bot = commands.Bot(command_prefix="!", intents=intents)
+bot = commands.Bot(
+    command_prefix="!",
+    intents=intents
+)
+
+
+# ==========================================
+# BIENVENIDA
+# ==========================================
+
+def construir_embed_bienvenida(miembro):
+    embed = discord.Embed(
+        title="¡Bienvenido a DomiMC!",
+        description=(
+            f"¡Hola {miembro.mention}!\n\n"
+            "Gracias por unirte a nuestra comunidad.\n"
+            f"Te esperamos en **{MODALIDAD_PRINCIPAL}**.\n\n"
+            f"**Java:** `{IP_JAVA}`\n"
+            f"**Bedrock:** `{IP_BEDROCK}`\n"
+            f"**Puerto:** `{PUERTO_BEDROCK}`\n\n"
+            f"Leé las reglas en <#{CANAL_REGLAS_ID}>.\n"
+            "¡Que disfrutes tu estadía!"
+        ),
+        color=COLOR_AMBAR
+    )
+
+    embed.set_thumbnail(url=miembro.display_avatar.url)
+
+    archivo = None
+
+    if os.path.exists(BANNER_BIENVENDAS_PATH):
+        archivo = discord.File(
+            BANNER_BIENVENDAS_PATH,
+            filename="banner.png"
+        )
+        embed.set_image(url="attachment://banner.png")
+
+    elif BANNER_BIENVENIDAS_URL:
+        embed.set_image(url=BANNER_BIENVENIDAS_URL)
+
+    embed.set_footer(text="DomiMC | Comunidad")
+
+    return embed, archivo
+
+
+@bot.event
+async def on_member_join(miembro):
+    canal = bot.get_channel(CANAL_BIENVENIDAS_ID)
+
+    if canal is None:
+        return
+
+    embed, archivo = construir_embed_bienvenida(miembro)
+
+    if archivo:
+        await canal.send(embed=embed, file=archivo)
+    else:
+        await canal.send(embed=embed)
+
+
+# ==========================================
+# VERIFICACIÓN
+# ==========================================
+
+class RolMiembro(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(
+        label="Verificar",
+        emoji="✅",
+        style=discord.ButtonStyle.success,
+        custom_id="rol_miembro"
+    )
+    async def verificar(self, interaction, button):
+        rol = discord.utils.get(
+            interaction.guild.roles,
+            name=ROL_MIEMBRO
+        )
+
+        if rol is None:
+            await interaction.response.send_message(
+                "No encontré el rol Miembro.",
+                ephemeral=True
+            )
+            return
+
+        if rol in interaction.user.roles:
+            await interaction.response.send_message(
+                "Ya estás verificado.",
+                ephemeral=True
+            )
+            return
+
+        await interaction.user.add_roles(rol)
+
+        await interaction.response.send_message(
+            "¡Te verificaste correctamente!",
+            ephemeral=True
+        )
+
+
+# ==========================================
+# CERRAR TICKET
+# ==========================================
+
+class CerrarTicket(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(
+        label="Cerrar ticket",
+        emoji="🔒",
+        style=discord.ButtonStyle.danger,
+        custom_id="cerrar_ticket"
+    )
+    async def cerrar(self, interaction, button):
+        await interaction.response.send_message(
+            "Cerrando el ticket...",
+            ephemeral=True
+        )
+
+        await interaction.channel.delete(
+            reason=f"Ticket cerrado por {interaction.user}"
+        )
+
+
+# ==========================================
+# CREAR TICKET
+# ==========================================
+
+async def crear_ticket(interaction, categoria_key, respuestas):
+    datos = CATEGORIAS_TICKETS[categoria_key]
+
+    categoria = interaction.guild.get_channel(datos["id"])
+
+    if not isinstance(categoria, discord.CategoryChannel):
+        await interaction.response.send_message(
+            "No encontré la categoría. Revisá el ID.",
+            ephemeral=True
+        )
+        return
+
+    await interaction.response.defer(ephemeral=True)
+
+    nombre_usuario = "".join(
+        c for c in interaction.user.name.lower()
+        if c.isalnum() or c in "-_"
+    )
+
+    nombre_canal = f"ticket-{categoria_key}-{nombre_usuario}"
+
+    permisos = {
+        interaction.guild.default_role:
+            discord.PermissionOverwrite(view_channel=False),
+
+        interaction.user:
+            discord.PermissionOverwrite(
+                view_channel=True,
+                send_messages=True,
+                read_message_history=True,
+                attach_files=True,
+                embed_links=True
+            ),
+
+        interaction.guild.me:
+            discord.PermissionOverwrite(
+                view_channel=True,
+                send_messages=True,
+                read_message_history=True,
+                manage_channels=True
+            )
+    }
+
+    canal = await interaction.guild.create_text_channel(
+        name=nombre_canal[:100],
+        category=categoria,
+        overwrites=permisos,
+        reason=f"Ticket de {interaction.user}"
+    )
+
+    embed = discord.Embed(
+        title=f"{datos['emoji']} {datos['nombre']}",
+        description=(
+            f"Hola {interaction.user.mention}.\n"
+            "Tu ticket fue creado correctamente.\n\n"
+            "El equipo de DomiMC atenderá tu solicitud."
+        ),
+        color=COLOR_AMBAR
+    )
+
+    embed.add_field(
+        name="Usuario",
+        value=interaction.user.mention,
+        inline=False
+    )
+
+    for pregunta, respuesta in respuestas:
+        embed.add_field(
+            name=pregunta,
+            value=respuesta or "Sin respuesta",
+            inline=False
+        )
+
+    embed.set_footer(text="DomiMC | Sistema de tickets")
+
+    await canal.send(
+        content=interaction.user.mention,
+        embed=embed,
+        view=CerrarTicket()
+    )
+
+    await interaction.followup.send(
+        f"¡Tu ticket fue creado! {canal.mention}",
+        ephemeral=True
+    )
+
+
+# ==========================================
+# FORMULARIOS PERSONALIZADOS
+# ==========================================
+
+class NickTicketModal(discord.ui.Modal):
+    def __init__(self, categoria_key):
+        datos = CATEGORIAS_TICKETS[categoria_key]
+
+        super().__init__(
+            title=f"Ticket: {datos['nombre']}"
+        )
+
+        self.categoria_key = categoria_key
+        self.campos = []
+
+        for numero, (pregunta, placeholder) in enumerate(
+            datos["preguntas"]
+        ):
+            campo = discord.ui.TextInput(
+                label=pregunta,
+                placeholder=placeholder,
+                style=discord.TextStyle.paragraph,
+                required=True,
+                max_length=500,
+                custom_id=f"{categoria_key}_campo_{numero}"
+            )
+
+            self.campos.append(campo)
+            self.add_item(campo)
+
+    async def on_submit(self, interaction):
+        respuestas = [
+            (campo.label, campo.value)
+            for campo in self.campos
+        ]
+
+        await crear_ticket(
+            interaction,
+            self.categoria_key,
+            respuestas
+        )
+
+
+# ==========================================
+# MENÚ DE CATEGORÍAS
+# ==========================================
+
+class CategoriasTicket(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+        for categoria_key, datos in CATEGORIAS_TICKETS.items():
+            boton = discord.ui.Button(
+                label=datos["nombre"],
+                emoji=datos["emoji"],
+                style=discord.ButtonStyle.secondary,
+                custom_id=f"categoria_ticket_{categoria_key}"
+            )
+
+            async def callback(
+                interaction,
+                key=categoria_key
+            ):
+                await interaction.response.send_modal(
+                    NickTicketModal(key)
+                )
+
+            boton.callback = callback
+            self.add_item(boton)
+
+
+# ==========================================
+# PANEL PRINCIPAL
+# ==========================================
+
+class PanelTickets(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(
+        label="Selecciona una categoría",
+        emoji="🎫",
+        style=discord.ButtonStyle.primary,
+        custom_id="ticket_abrir_categorias"
+    )
+    async def abrir_categorias(self, interaction, button):
+        embed = discord.Embed(
+            title="Sistema de tickets",
+            description=(
+                "Seleccioná la categoría correspondiente "
+                "a tu consulta.\n\n"
+                "Después completá el formulario para "
+                "crear tu ticket."
+            ),
+            color=COLOR_AMBAR
+        )
+
+        await interaction.response.send_message(
+            embed=embed,
+            view=CategoriasTicket(),
+            ephemeral=True
+        )
+
+
+# ==========================================
+# EVENTOS
+# ==========================================
+
+vistas_registradas = False
+
+
+@bot.event
+async def on_ready():
+    global vistas_registradas
+
+    if not vistas_registradas:
+        bot.add_view(RolMiembro())
+        bot.add_view(CerrarTicket())
+        bot.add_view(PanelTickets())
+        bot.add_view(CategoriasTicket())
+
+        vistas_registradas = True
+
+    await bot.change_presence(
+        activity=discord.Game(name=ESTADO_BOT)
+    )
+
+    print(f"Conectado como {bot.user}")
+
 
 @bot.event
 async def on_message(message):
@@ -37,283 +516,86 @@ async def on_message(message):
         return
 
     print(f"RECIBI MENSAJE: {message.content}")
+
     await bot.process_commands(message)
-# ── Identidad visual (Ámbar / Dorado #F59E0B) ────────────────────────────────
-COLOR_AMBAR = discord.Color.from_rgb(245, 158, 11)
-COLOR_PELIGRO = discord.Color.from_rgb(217, 119, 6)
-
-CATEGORIA_ID = 0
-ROL_MIEMBRO = "Miembro"
-CANAL_BIENVENIDAS_ID = 1577138498257821706
-
-# IDs de canales para menciones clicables en la bienvenida
-CANAL_REGLAS_ID = 1577138490750144617
-CANAL_TICKETS_ID = 1577138769008664728
-CANAL_GENERAL_ID = 1577138719687835680
-
-# Pega aquí el formato completo: "<:controlip:ID>", "<:cable1:ID>", "<:celular:ID>"
-EMOJI_IP_JAVA = "<:controlip:0>"
-EMOJI_IP_BEDROCK = "<:cable1:0>"
-EMOJI_PUERTO = "<:celular:0>"
-
-# Banner local en la raíz del repo (GitHub)
-BANNER_BIENVENDAS_PATH = "file_000000002960920e82ef0137fb8f32c2.png"
-BANNER_BIENVENIDAS_URL = ""
-
-IP_JAVA = "Domimc.xyz"
-IP_BEDROCK = "Play.domimc.xyz"
-PUERTO_BEDROCK = "17693"
-TIENDA_URL = ""
-MODALIDAD_PRINCIPAL = "FullPvP"
-ESTADO_BOT = "236 Personas | FullPvP"
 
 
-def formato_canal(guild: discord.Guild, canal_id: int, fallback: str) -> str:
-    if canal_id:
-        canal = guild.get_channel(canal_id)
-        if canal:
-            return canal.mention
-        return f"<#{canal_id}>"
-    canal = discord.utils.get(guild.text_channels, name=fallback)
-    return canal.mention if canal else f"#{fallback}"
-
-
-def resolver_emoji(guild: discord.Guild, valor: str) -> str:
-    valor = valor.strip()
-    if valor.startswith("<") and valor.endswith(">") and not valor.endswith(":0>"):
-        return valor
-    nombre = valor.strip("<>").split(":")[1] if ":" in valor else valor.strip(":")
-    emoji = discord.utils.get(guild.emojis, name=nombre)
-    if emoji:
-        return str(emoji)
-    return f":{nombre}:"
-
-
-def embed_base(
-    guild: discord.Guild | None,
-    titulo: str | None = None,
-    descripcion: str | None = None,
-    color: discord.Color = COLOR_AMBAR,
-    footer_text: str | None = None,
-) -> discord.Embed:
-    embed = discord.Embed(title=titulo, description=descripcion, color=color)
-    icon_url = guild.icon.url if guild and guild.icon else None
-    embed.set_author(name="DOMIMC NETWORK", icon_url=icon_url)
-    embed.set_footer(text=footer_text or f"DomiMC • {MODALIDAD_PRINCIPAL}")
-    return embed
-
-
-def construir_embed_bienvenida(member: discord.Member) -> tuple[discord.Embed, discord.File | None]:
-    guild = member.guild
-    canal_reglas = formato_canal(guild, CANAL_REGLAS_ID, "reglas")
-    canal_tickets = formato_canal(guild, CANAL_TICKETS_ID, "tickets")
-    canal_general = formato_canal(guild, CANAL_GENERAL_ID, "general")
-
-    emoji_java = resolver_emoji(guild, EMOJI_IP_JAVA)
-    emoji_bedrock = resolver_emoji(guild, EMOJI_IP_BEDROCK)
-    emoji_puerto = resolver_emoji(guild, EMOJI_PUERTO)
-
-    total_miembros = guild.member_count or len(guild.members)
-
-    embed = embed_base(
-        guild,
-        titulo="BIENVENIDO A DOMIMC",
-        descripcion=(
-            f"¡Hola {member.mention}! Bienvenido a **DomiMC Network**.\n"
-            f"Lee {canal_reglas}, charla en {canal_general} y abre un ticket en {canal_tickets} si necesitas ayuda."
-        ),
-        footer_text=f"Miembro #{total_miembros} • DomiMC",
-    )
-
-    embed.set_thumbnail(url=member.display_avatar.url)
-
-    embed.add_field(
-        name="Conexión al servidor",
-        value=(
-            f"{emoji_java} **Java:** `{IP_JAVA}`\n"
-            f"{emoji_bedrock} **Bedrock:** `{IP_BEDROCK}`\n"
-            f"{emoji_puerto} **Puerto:** `{PUERTO_BEDROCK}`"
-        ),
-        inline=False,
-    )
-
-    archivo = None
-
-    if BANNER_BIENVENDAS_PATH and os.path.exists(BANNER_BIENVENDAS_PATH):
-        nombre_archivo = os.path.basename(BANNER_BIENVENDAS_PATH)
-        archivo = discord.File(BANNER_BIENVENDAS_PATH, filename=nombre_archivo)
-        embed.set_image(url=f"attachment://{nombre_archivo}")
-
-    elif BANNER_BIENVENDAS_URL:
-        embed.set_image(url=BANNER_BIENVENDAS_URL)
-
-    return embed, archivo
-    
-
-class RolMiembro(ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-
-    @ui.button(
-        label="Obtener rol Miembro",
-        emoji="✅",
-        style=discord.ButtonStyle.secondary,
-        custom_id="rol_miembro",
-    )
-    async def dar_rol(self, interaction: discord.Interaction, button: ui.Button):
-        rol = discord.utils.get(interaction.guild.roles, name=ROL_MIEMBRO)
-        if not rol:
-            await interaction.response.send_message(
-                "No encontré el rol **Miembro**. Avisa a un administrador.",
-                ephemeral=True,
-            )
-            return
-        if rol in interaction.user.roles:
-            await interaction.response.send_message(
-                "Ya tienes el rol **Miembro** asignado.",
-                ephemeral=True,
-            )
-            return
-        await interaction.user.add_roles(rol)
-        await interaction.response.send_message(
-            "Listo. Ya tienes el rol **Miembro** en **DomiMC**.",
-            ephemeral=True,
-        )
-
-
-class CerrarTicket(ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-
-    @ui.button(
-        label="Cerrar Ticket",
-        emoji="✖️",
-        style=discord.ButtonStyle.danger,
-        custom_id="cerrar_ticket",
-    )
-    async def cerrar(self, interaction: discord.Interaction, button: ui.Button):
-        await interaction.response.send_message("Cerrando ticket...", ephemeral=True)
-        await interaction.channel.delete()
-
-
-async def crear_ticket(
-    interaction: discord.Interaction,
-    tipo: str,
-    titulo: str,
-    descripcion: str,
-    color=COLOR_AMBAR,
-):
-    guild = interaction.guild
-    categoria = guild.get_channel(CATEGORIA_ID) if CATEGORIA_ID != 0 else None
-    overwrites = {
-        guild.default_role: discord.PermissionOverwrite(view_channel=False),
-        interaction.user: discord.PermissionOverwrite(
-            view_channel=True,
-            send_messages=True,
-            read_message_history=True,
-        ),
-        guild.me: discord.PermissionOverwrite(
-            view_channel=True,
-            send_messages=True,
-            manage_channels=True,
-        ),
-    }
-
-    nombre_canal = f"ticket-{tipo}-{interaction.user.name}".lower()[:95]
-    canal = await guild.create_text_channel(
-        name=nombre_canal,
-        category=categoria,
-        overwrites=overwrites,
-    )
-
-    embed = embed_base(guild, titulo=titulo, descripcion=descripcion, color=color)
-    await canal.send(content=interaction.user.mention, embed=embed, view=CerrarTicket())
-    await interaction.response.send_message(f"Ticket creado en {canal.mention}.", ephemeral=True)
-
-
-class PanelTickets(ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-
-    @ui.button(label="Soporte", style=discord.ButtonStyle.primary, custom_id="ticket_soporte")
-    async def soporte(self, interaction: discord.Interaction, button: ui.Button):
-        await crear_ticket(
-            interaction,
-            "soporte",
-            "TICKET DE SOPORTE",
-            f"Hola {interaction.user.mention}, describe tu duda o problema en **DomiMC**.",
-        )
-
-    @ui.button(label="Reporte", style=discord.ButtonStyle.danger, custom_id="ticket_reporte")
-    async def reporte(self, interaction: discord.Interaction, button: ui.Button):
-        await crear_ticket(
-            interaction,
-            "reporte",
-            "TICKET DE REPORTE",
-            f"Hola {interaction.user.mention}, adjunta pruebas o clips del incidente.",
-            color=COLOR_PELIGRO,
-        )
-
-
-@bot.event
-async def on_ready():
-    bot.add_view(RolMiembro())
-    bot.add_view(CerrarTicket())
-    bot.add_view(PanelTickets())
-    await bot.change_presence(activity=discord.Game(name=ESTADO_BOT))
-    print(f"Conectado como {bot.user}")
-
-
-@bot.event
-async def on_member_join(member: discord.Member):
-    canal = member.guild.get_channel(CANAL_BIENVENIDAS_ID)
-    if not canal:
-        return
-
-    embed, archivo = construir_embed_bienvenida(member)
-    if archivo:
-        await canal.send(content=member.mention, embed=embed, file=archivo)
-    else:
-        await canal.send(content=member.mention, embed=embed)
-
+# ==========================================
+# COMANDO VERIFICACIÓN
+# ==========================================
 
 @bot.command()
+@commands.has_permissions(administrator=True)
 async def verificar(ctx):
-    embed = embed_base(
-        ctx.guild,
-        titulo="VERIFICACIÓN • DOMIMC",
-        descripcion=(
-            "Pulsa el botón inferior para recibir el rol **Miembro** "
-            "y desbloquear el acceso completo al servidor."
+    embed = discord.Embed(
+        title="Verificación DomiMC",
+        description=(
+            "Para acceder al servidor, "
+            "presioná el botón de abajo."
         ),
+        color=COLOR_AMBAR
     )
-    await ctx.send(embed=embed, view=RolMiembro())
 
+    await ctx.send(
+        embed=embed,
+        view=RolMiembro()
+    )
+
+
+# ==========================================
+# COMANDO TICKETS
+# ==========================================
 
 @bot.command()
 @commands.has_permissions(administrator=True)
 async def tickets(ctx):
-    embed = embed_base(
-        ctx.guild,
-        titulo="SOPORTE • DomiMC",
-        descripcion="Selecciona una categoría para abrir tu ticket.",
+    embed = discord.Embed(
+        title="🎫 Tickets DomiMC",
+        description=(
+            "¿Necesitás ayuda?\n\n"
+            "Presioná **Selecciona una categoría** "
+            "y elegí el tipo de ticket que necesitás.\n\n"
+            "Completá el formulario para abrir tu ticket."
+        ),
+        color=COLOR_AMBAR
     )
-    await ctx.send(embed=embed, view=PanelTickets())
 
+    embed.set_footer(text="DomiMC | Soporte")
+
+    await ctx.send(
+        embed=embed,
+        view=PanelTickets()
+    )
+
+
+# ==========================================
+# COMANDO PROBAR BIENVENIDA
+# ==========================================
 
 @bot.command()
 @commands.has_permissions(administrator=True)
-async def testbienvenida(ctx, miembro: discord.Member | None = None):
+async def testbienvenida(ctx, miembro: discord.Member = None):
     print("SE EJECUTÓ TESTBIENVENIDA")
+
     objetivo = miembro or ctx.author
+
     embed, archivo = construir_embed_bienvenida(objetivo)
+
     if archivo:
         await ctx.send(embed=embed, file=archivo)
     else:
         await ctx.send(embed=embed)
 
-TOKEN = os.environ.get("DISCORD_TOKEN") or os.environ.get("TOKEN")
+
+# ==========================================
+# INICIAR BOT
+# ==========================================
+
 if not TOKEN:
-    raise RuntimeError("Falta configurar DISCORD_TOKEN (o TOKEN) en las variables de entorno.")
+    raise RuntimeError(
+        "No se encontró TOKEN ni DISCORD_TOKEN."
+    )
+
+keep_alive()
 
 bot.run(TOKEN)
