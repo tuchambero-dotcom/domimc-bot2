@@ -114,6 +114,7 @@ def construir_embed_bienvenida(member: discord.Member) -> tuple[discord.Embed, d
     emoji_puerto = resolver_emoji(guild, EMOJI_PUERTO)
 
     total_miembros = guild.member_count or len(guild.members)
+
     embed = embed_base(
         guild,
         titulo="BIENVENIDO A DOMIMC",
@@ -123,7 +124,9 @@ def construir_embed_bienvenida(member: discord.Member) -> tuple[discord.Embed, d
         ),
         footer_text=f"Miembro #{total_miembros} • DomiMC",
     )
+
     embed.set_thumbnail(url=member.display_avatar.url)
+
     embed.add_field(
         name="Conexión al servidor",
         value=(
@@ -135,16 +138,17 @@ def construir_embed_bienvenida(member: discord.Member) -> tuple[discord.Embed, d
     )
 
     archivo = None
-    archivo = None
-if BANNER_BIENVENDAS_PATH and os.path.exists(BANNER_BIENVENDAS_PATH):
-    nombre_archivo = os.path.basename(BANNER_BIENVENDAS_PATH)
-    archivo = discord.File(BANNER_BIENVENDAS_PATH, filename=nombre_archivo)
-    embed.set_image(url=f"attachment://{nombre_archivo}")
-elif BANNER_BIENVENDAS_URL:
-    embed.set_image(url=BANNER_BIENVENDAS_URL)
 
-return embed, archivo
+    if BANNER_BIENVENDAS_PATH and os.path.exists(BANNER_BIENVENDAS_PATH):
+        nombre_archivo = os.path.basename(BANNER_BIENVENDAS_PATH)
+        archivo = discord.File(BANNER_BIENVENDAS_PATH, filename=nombre_archivo)
+        embed.set_image(url=f"attachment://{nombre_archivo}")
 
+    elif BANNER_BIENVENDAS_URL:
+        embed.set_image(url=BANNER_BIENVENDAS_URL)
+
+    return embed, archivo
+    
 
 class RolMiembro(ui.View):
     def __init__(self):
@@ -183,7 +187,7 @@ class CerrarTicket(ui.View):
 
     @ui.button(
         label="Cerrar Ticket",
-        emoji="✖",
+        emoji="✖️",
         style=discord.ButtonStyle.danger,
         custom_id="cerrar_ticket",
     )
@@ -307,7 +311,6 @@ async def testbienvenida(ctx, miembro: discord.Member | None = None):
         await ctx.send(embed=embed, file=archivo)
     else:
         await ctx.send(embed=embed)
-
 
 TOKEN = os.environ.get("DISCORD_TOKEN") or os.environ.get("TOKEN")
 if not TOKEN:
