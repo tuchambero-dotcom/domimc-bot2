@@ -53,12 +53,12 @@ EMOJI_PUERTO = "<:celular:0>"
 BANNER_BIENVENDAS_PATH = "file_000000002960920e82ef0137fb8f32c2.png"
 BANNER_BIENVENIDAS_URL = ""
 
-IP_JAVA = "midasmc.holy.gg"
-IP_BEDROCK = "ut07.holy.gg"
-PUERTO_BEDROCK = "5524"
+IP_JAVA = "Domimc.xyz"
+IP_BEDROCK = "Play.domimc.xyz"
+PUERTO_BEDROCK = "17693"
 TIENDA_URL = ""
 MODALIDAD_PRINCIPAL = "FullPvP"
-ESTADO_BOT = "midasmc.holy.gg • FullPvP"
+ESTADO_BOT = "domimc.xyz • FullPvP"
 
 
 def formato_canal(guild: discord.Guild, canal_id: int, fallback: str) -> str:
@@ -91,8 +91,8 @@ def embed_base(
 ) -> discord.Embed:
     embed = discord.Embed(title=titulo, description=descripcion, color=color)
     icon_url = guild.icon.url if guild and guild.icon else None
-    embed.set_author(name="MIDASMC NETWORK", icon_url=icon_url)
-    embed.set_footer(text=footer_text or f"MidasMC • {MODALIDAD_PRINCIPAL}")
+    embed.set_author(name="DOMIMC NETWORK", icon_url=icon_url)
+    embed.set_footer(text=footer_text or f"DomiMC • {MODALIDAD_PRINCIPAL}")
     return embed
 
 
@@ -109,12 +109,12 @@ def construir_embed_bienvenida(member: discord.Member) -> tuple[discord.Embed, d
     total_miembros = guild.member_count or len(guild.members)
     embed = embed_base(
         guild,
-        titulo="BIENVENIDO A MIDASMC",
+        titulo="BIENVENIDO A DOMIMC",
         descripcion=(
-            f"¡Hola {member.mention}! Bienvenido a **MidasMC Network**.\n"
+            f"¡Hola {member.mention}! Bienvenido a **DomiMC Network**.\n"
             f"Lee {canal_reglas}, charla en {canal_general} y abre un ticket en {canal_tickets} si necesitas ayuda."
         ),
-        footer_text=f"Miembro #{total_miembros} • MidasMC",
+        footer_text=f"Miembro #{total_miembros} • DomiMC",
     )
     embed.set_thumbnail(url=member.display_avatar.url)
     embed.add_field(
@@ -164,7 +164,7 @@ class RolMiembro(ui.View):
             return
         await interaction.user.add_roles(rol)
         await interaction.response.send_message(
-            "Listo. Ya tienes el rol **Miembro** en **MidasMC**.",
+            "Listo. Ya tienes el rol **Miembro** en **DomiMC**.",
             ephemeral=True,
         )
 
@@ -229,7 +229,7 @@ class PanelTickets(ui.View):
             interaction,
             "soporte",
             "TICKET DE SOPORTE",
-            f"Hola {interaction.user.mention}, describe tu duda o problema en **MidasMC**.",
+            f"Hola {interaction.user.mention}, describe tu duda o problema en **DomiMC**.",
         )
 
     @ui.button(label="Reporte", style=discord.ButtonStyle.danger, custom_id="ticket_reporte")
@@ -269,7 +269,7 @@ async def on_member_join(member: discord.Member):
 async def verificar(ctx):
     embed = embed_base(
         ctx.guild,
-        titulo="VERIFICACIÓN • MIDASMC",
+        titulo="VERIFICACIÓN • DOMIMC",
         description=(
             "Pulsa el botón inferior para recibir el rol **Miembro** "
             "y desbloquear el acceso completo al servidor."
