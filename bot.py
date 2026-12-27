@@ -32,18 +32,12 @@ intents.guilds = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 @bot.event
-async def on_ready():
-    print("EL BOT INICIO CORRECTAMENTE")
+async def on_message(message):
+    if message.author.bot:
+        return
 
-    bot.add_view(RolMiembro())
-    bot.add_view(CerrarTicket())
-    bot.add_view(PanelTickets())
-
-    await bot.change_presence(
-        activity=discord.Game(name=ESTADO_BOT)
-    )
-
-    print(f"Conectado como {bot.user}")
+    print(f"RECIBI MENSAJE: {message.content}")
+    await bot.process_commands(message)
 # ── Identidad visual (Ámbar / Dorado #F59E0B) ────────────────────────────────
 COLOR_AMBAR = discord.Color.from_rgb(245, 158, 11)
 COLOR_PELIGRO = discord.Color.from_rgb(217, 119, 6)
@@ -71,7 +65,7 @@ IP_BEDROCK = "Play.domimc.xyz"
 PUERTO_BEDROCK = "17693"
 TIENDA_URL = ""
 MODALIDAD_PRINCIPAL = "FullPvP"
-ESTADO_BOT = "domimc.xyz • FullPvP"
+ESTADO_BOT = "236 Personas | FullPvP"
 
 
 def formato_canal(guild: discord.Guild, canal_id: int, fallback: str) -> str:
