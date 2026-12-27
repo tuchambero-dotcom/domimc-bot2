@@ -299,6 +299,7 @@ async def tickets(ctx):
 @bot.command()
 @commands.has_permissions(administrator=True)
 async def testbienvenida(ctx, miembro: discord.Member | None = None):
+    print("SE EJECUTÓ TESTBIENVENIDA")
     objetivo = miembro or ctx.author
     embed, archivo = construir_embed_bienvenida(objetivo)
     if archivo:
