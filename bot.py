@@ -1,10 +1,10 @@
-
 import os
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 import discord
 from discord.ext import commands
+from discord import app_commands
 
 
 # ==========================================
@@ -14,6 +14,7 @@ from discord.ext import commands
 TOKEN = os.environ.get("DISCORD_TOKEN") or os.environ.get("TOKEN")
 
 ROL_MIEMBRO = "Miembro"
+ROL_STAFF_ID = 1577091748344233996
 
 CANAL_BIENVENIDAS_ID = 1577138498257821706
 CANAL_REGLAS_ID = 1577138490750144617
@@ -129,6 +130,11 @@ CATEGORIAS_TICKETS = {
 }
 
 
+IDS_CATEGORIAS_TICKETS = {
+    datos["id"] for datos in CATEGORIAS_TICKETS.values()
+}
+
+
 # ==========================================
 # SERVIDOR PARA RENDER
 # ==========================================
@@ -166,6 +172,52 @@ bot = commands.Bot(
     command_prefix="!",
     intents=intents
 )
+
+
+# ==========================================
+# FUNCIONES AUXILIARES
+# ==========================================
+
+def es_staff(usuario):
+    return any(
+        rol.id == ROL_STAFF_ID
+        for rol in getattr(usuario, "roles", [])
+    )
+
+
+def es_ticket(canal):
+    return (
+        isinstance(canal, discord.TextChannel)
+        and canal.category_id in IDS_CATEGORIAS_TICKETS
+    )
+
+
+def obtener_propietario_ticket(canal):
+    if not canal.topic:
+        return None
+
+    for dato in canal.topic.split("|"):
+        if dato.startswith("TICKET_OWNER:"):
+            try:
+                return int(dato.split(":", 1)[1])
+            except ValueError:
+                return None
+
+    return None
+
+
+def obtener_reclamante_ticket(canal):
+    if not canal.topic:
+        return None
+
+    for dato in canal.topic.split("|"):
+        if dato.startswith("CLAIMED_BY:"):
+            try:
+                return int(dato.split(":", 1)[1])
+            except ValueError:
+                return None
+
+    return None
 
 
 # ==========================================
@@ -256,36 +308,209 @@ class RolMiembro(discord.ui.View):
             )
             return
 
-        await interaction.user.add_roles(rol)
+        try:
+            await interaction.user.add_roles(rol)
+
+            await interaction.response.send_message(
+                "¡Te verificaste correctamente!",
+                ephemeral=True
+            )
+
+        except discord.Forbidden:
+            await interaction.response.send_message(
+                "No tengo permisos para asignarte el rol.",
+                ephemeral=True
+            )
+
+
+# ==========================================
+# CONFIRMACIÓN DE CIERRE
+# ==========================================
+
+class ConfirmarCierre(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=60)
+
+    @discord.ui.button(
+        label="Cerrar ticket",
+        emoji="🔒",
+        style=discord.ButtonStyle.danger
+    )
+    async def confirmar(self, interaction, button):
+        canal = interaction.channel
+
+        propietario = obtener_propietario_ticket(canal)
+
+        puede_cerrar = (
+            es_staff(interaction.user)
+            or interaction.user.id == propietario
+        )
+
+        if not puede_cerrar:
+            await interaction.response.send_message(
+                "No tenés permiso para cerrar este ticket.",
+                ephemeral=True
+            )
+            return
 
         await interaction.response.send_message(
-            "¡Te verificaste correctamente!",
+            "El ticket se está cerrando...",
             ephemeral=True
+        )
+
+        try:
+            await canal.delete(
+                reason=f"Ticket cerrado por {interaction.user}"
+            )
+        except discord.Forbidden:
+            pass
+
+    @discord.ui.button(
+        label="Transquip",
+        style=discord.ButtonStyle.secondary
+    )
+    async def cancelar(self, interaction, button):
+        await interaction.response.edit_message(
+            content="Cierre cancelado. El ticket sigue abierto.",
+            embed=None,
+            view=None
         )
 
 
 # ==========================================
-# CERRAR TICKET
+# ACCIONES DE TICKETS
 # ==========================================
 
-class CerrarTicket(discord.ui.View):
+class TicketActions(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
+
+    @discord.ui.button(
+        label="Reclamar ticket",
+        emoji="🙋",
+        style=discord.ButtonStyle.success,
+        custom_id="ticket_reclamar"
+    )
+    async def reclamar(self, interaction, button):
+        if not es_staff(interaction.user):
+            await interaction.response.send_message(
+                "Solo el Staff puede reclamar tickets.",
+                ephemeral=True
+            )
+            return
+
+        canal = interaction.channel
+
+        if not es_ticket(canal):
+            await interaction.response.send_message(
+                "Este canal no es un ticket.",
+                ephemeral=True
+            )
+            return
+
+        reclamante = obtener_reclamante_ticket(canal)
+
+        if reclamante is not None:
+            await interaction.response.send_message(
+                f"Este ticket ya fue reclamado por <@{reclamante}>.",
+                ephemeral=True
+            )
+            return
+
+        nuevo_topic = (canal.topic or "").strip()
+
+        if nuevo_topic:
+            nuevo_topic += "|"
+
+        nuevo_topic += f"CLAIMED_BY:{interaction.user.id}"
+
+        try:
+            await canal.edit(
+                topic=nuevo_topic,
+                reason=f"Ticket reclamado por {interaction.user}"
+            )
+        except discord.Forbidden:
+            await interaction.response.send_message(
+                "No tengo permiso para actualizar el ticket.",
+                ephemeral=True
+            )
+            return
+
+        await interaction.response.edit_message(
+            view=TicketActionsReclamado()
+        )
+
+        await canal.send(
+            f"🙋 **Ticket reclamado por {interaction.user.mention}.**"
+        )
 
     @discord.ui.button(
         label="Cerrar ticket",
         emoji="🔒",
         style=discord.ButtonStyle.danger,
-        custom_id="cerrar_ticket"
+        custom_id="ticket_pedir_cierre"
     )
     async def cerrar(self, interaction, button):
+        propietario = obtener_propietario_ticket(
+            interaction.channel
+        )
+
+        if not (
+            es_staff(interaction.user)
+            or interaction.user.id == propietario
+        ):
+            await interaction.response.send_message(
+                "No tenés permiso para cerrar este ticket.",
+                ephemeral=True
+            )
+            return
+
         await interaction.response.send_message(
-            "Cerrando el ticket...",
+            "¿Estás seguro de que querés cerrar este ticket?",
+            view=ConfirmarCierre(),
             ephemeral=True
         )
 
-        await interaction.channel.delete(
-            reason=f"Ticket cerrado por {interaction.user}"
+
+class TicketActionsReclamado(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(
+        label="Ticket reclamado",
+        emoji="✅",
+        style=discord.ButtonStyle.secondary,
+        custom_id="ticket_ya_reclamado",
+        disabled=True
+    )
+    async def reclamado(self, interaction, button):
+        pass
+
+    @discord.ui.button(
+        label="Cerrar ticket",
+        emoji="🔒",
+        style=discord.ButtonStyle.danger,
+        custom_id="ticket_cerrar_reclamado"
+    )
+    async def cerrar(self, interaction, button):
+        propietario = obtener_propietario_ticket(
+            interaction.channel
+        )
+
+        if not (
+            es_staff(interaction.user)
+            or interaction.user.id == propietario
+        ):
+            await interaction.response.send_message(
+                "No tenés permiso para cerrar este ticket.",
+                ephemeral=True
+            )
+            return
+
+        await interaction.response.send_message(
+            "¿Estás seguro de que querés cerrar este ticket?",
+            view=ConfirmarCierre(),
+            ephemeral=True
         )
 
 
@@ -316,7 +541,9 @@ async def crear_ticket(interaction, categoria_key, respuestas):
 
     permisos = {
         interaction.guild.default_role:
-            discord.PermissionOverwrite(view_channel=False),
+            discord.PermissionOverwrite(
+                view_channel=False
+            ),
 
         interaction.user:
             discord.PermissionOverwrite(
@@ -336,19 +563,48 @@ async def crear_ticket(interaction, categoria_key, respuestas):
             )
     }
 
-    canal = await interaction.guild.create_text_channel(
-        name=nombre_canal[:100],
-        category=categoria,
-        overwrites=permisos,
-        reason=f"Ticket de {interaction.user}"
+    rol_staff = interaction.guild.get_role(ROL_STAFF_ID)
+
+    if rol_staff is None:
+        await interaction.followup.send(
+            "No encontré el rol Staff. Revisá el ID configurado.",
+            ephemeral=True
+        )
+        return
+
+    permisos[rol_staff] = discord.PermissionOverwrite(
+        view_channel=True,
+        send_messages=True,
+        read_message_history=True,
+        attach_files=True,
+        embed_links=True,
+        manage_channels=True
     )
+
+    try:
+        canal = await interaction.guild.create_text_channel(
+            name=nombre_canal[:100],
+            category=categoria,
+            overwrites=permisos,
+            topic=f"TICKET_OWNER:{interaction.user.id}",
+            reason=f"Ticket de {interaction.user}"
+        )
+
+    except discord.Forbidden:
+        await interaction.followup.send(
+            "No tengo permisos para crear el ticket.",
+            ephemeral=True
+        )
+        return
 
     embed = discord.Embed(
         title=f"{datos['emoji']} {datos['nombre']}",
         description=(
-            f"Hola {interaction.user.mention}.\n"
-            "Tu ticket fue creado correctamente.\n\n"
-            "El equipo de DomiMC atenderá tu solicitud."
+            f"¡Hola {interaction.user.mention}!\n\n"
+            "Tu ticket fue creado correctamente.\n"
+            "El equipo de DomiMC atenderá tu solicitud.\n\n"
+            "Un miembro del Staff puede reclamar este ticket "
+            "para comenzar a atenderte."
         ),
         color=COLOR_AMBAR
     )
@@ -359,6 +615,12 @@ async def crear_ticket(interaction, categoria_key, respuestas):
         inline=False
     )
 
+    embed.add_field(
+        name="Categoría",
+        value=datos["nombre"],
+        inline=False
+    )
+
     for pregunta, respuesta in respuestas:
         embed.add_field(
             name=pregunta,
@@ -366,16 +628,21 @@ async def crear_ticket(interaction, categoria_key, respuestas):
             inline=False
         )
 
-    embed.set_footer(text="DomiMC | Sistema de tickets")
+    embed.set_footer(
+        text="DomiMC | Sistema de tickets"
+    )
 
     await canal.send(
-        content=interaction.user.mention,
+        content=(
+            f"{interaction.user.mention} "
+            f"<@&{ROL_STAFF_ID}>"
+        ),
         embed=embed,
-        view=CerrarTicket()
+        view=TicketActions()
     )
 
     await interaction.followup.send(
-        f"¡Tu ticket fue creado! {canal.mention}",
+        f"¡Tu ticket fue creado correctamente! {canal.mention}",
         ephemeral=True
     )
 
@@ -497,9 +764,10 @@ async def on_ready():
 
     if not vistas_registradas:
         bot.add_view(RolMiembro())
-        bot.add_view(CerrarTicket())
         bot.add_view(PanelTickets())
         bot.add_view(CategoriasTicket())
+        bot.add_view(TicketActions())
+        bot.add_view(TicketActionsReclamado())
 
         vistas_registradas = True
 
@@ -507,26 +775,25 @@ async def on_ready():
         activity=discord.Game(name=ESTADO_BOT)
     )
 
+    try:
+        comandos = await bot.tree.sync()
+        print(f"Comandos slash sincronizados: {len(comandos)}")
+    except Exception as error:
+        print(f"Error sincronizando comandos: {error}")
+
     print(f"Conectado como {bot.user}")
 
 
-@bot.event
-async def on_message(message):
-    if message.author.bot:
-        return
-
-    print(f"RECIBI MENSAJE: {message.content}")
-
-    await bot.process_commands(message)
-
-
 # ==========================================
-# COMANDO VERIFICACIÓN
+# COMANDO /VERIFICAR
 # ==========================================
 
-@bot.command()
-@commands.has_permissions(administrator=True)
-async def verificar(ctx):
+@bot.tree.command(
+    name="verificar",
+    description="Publica el panel de verificación de DomiMC."
+)
+@app_commands.checks.has_permissions(administrator=True)
+async def verificar(interaction: discord.Interaction):
     embed = discord.Embed(
         title="Verificación DomiMC",
         description=(
@@ -536,19 +803,22 @@ async def verificar(ctx):
         color=COLOR_AMBAR
     )
 
-    await ctx.send(
+    await interaction.response.send_message(
         embed=embed,
         view=RolMiembro()
     )
 
 
 # ==========================================
-# COMANDO TICKETS
+# COMANDO /TICKETS
 # ==========================================
 
-@bot.command()
-@commands.has_permissions(administrator=True)
-async def tickets(ctx):
+@bot.tree.command(
+    name="tickets",
+    description="Publica el panel de tickets de DomiMC."
+)
+@app_commands.checks.has_permissions(administrator=True)
+async def tickets(interaction: discord.Interaction):
     embed = discord.Embed(
         title="🎫 Tickets DomiMC",
         description=(
@@ -560,31 +830,150 @@ async def tickets(ctx):
         color=COLOR_AMBAR
     )
 
-    embed.set_footer(text="DomiMC | Soporte")
+    embed.set_footer(
+        text="DomiMC | Soporte"
+    )
 
-    await ctx.send(
+    await interaction.response.send_message(
         embed=embed,
         view=PanelTickets()
     )
 
 
 # ==========================================
-# COMANDO PROBAR BIENVENIDA
+# COMANDO /TESTBIENVENIDA
 # ==========================================
 
-@bot.command()
-@commands.has_permissions(administrator=True)
-async def testbienvenida(ctx, miembro: discord.Member = None):
-    print("SE EJECUTÓ TESTBIENVENIDA")
-
-    objetivo = miembro or ctx.author
+@bot.tree.command(
+    name="testbienvenida",
+    description="Prueba el mensaje de bienvenida."
+)
+@app_commands.describe(
+    miembro="Miembro al que querés usar para la prueba."
+)
+@app_commands.checks.has_permissions(administrator=True)
+async def testbienvenida(
+    interaction: discord.Interaction,
+    miembro: discord.Member = None
+):
+    objetivo = miembro or interaction.user
 
     embed, archivo = construir_embed_bienvenida(objetivo)
 
     if archivo:
-        await ctx.send(embed=embed, file=archivo)
+        await interaction.response.send_message(
+            embed=embed,
+            file=archivo,
+            ephemeral=True
+        )
     else:
-        await ctx.send(embed=embed)
+        await interaction.response.send_message(
+            embed=embed,
+            ephemeral=True
+        )
+
+# ==========================================
+# COMANDO /RENAME
+# ==========================================
+
+@bot.tree.command(
+    name="rename",
+    description="Cambia el nombre de un ticket."
+)
+@app_commands.describe(
+    nombre="Nuevo nombre para el canal del ticket."
+)
+async def rename(
+    interaction: discord.Interaction,
+    nombre: str
+):
+    if not es_staff(interaction.user):
+        await interaction.response.send_message(
+            "Este comando es exclusivo para el Staff.",
+            ephemeral=True
+        )
+        return
+
+    canal = interaction.channel
+
+    if not es_ticket(canal):
+        await interaction.response.send_message(
+            "Este comando solamente funciona dentro de un ticket.",
+            ephemeral=True
+        )
+        return
+
+    nombre_limpio = "".join(
+        caracter
+        for caracter in nombre.lower().replace(" ", "-")
+        if caracter.isalnum() or caracter in "-_"
+    )
+
+    if not nombre_limpio:
+        await interaction.response.send_message(
+            "El nombre no puede estar vacío.",
+            ephemeral=True
+        )
+        return
+
+    try:
+        await canal.edit(
+            name=nombre_limpio[:100],
+            reason=f"Renombrado por {interaction.user}"
+        )
+
+        await interaction.response.send_message(
+            f"El ticket ahora se llama **{nombre_limpio}**."
+        )
+
+    except discord.Forbidden:
+        await interaction.response.send_message(
+            "No tengo permisos para cambiar el nombre del canal.",
+            ephemeral=True
+        )
+
+
+# ==========================================
+# ERRORES DE COMANDOS SLASH
+# ==========================================
+
+@bot.tree.error
+async def manejar_error_slash(
+    interaction: discord.Interaction,
+    error: app_commands.AppCommandError
+):
+    if isinstance(
+        error,
+        app_commands.MissingPermissions
+    ):
+        mensaje = (
+            "No tenés permisos para utilizar este comando."
+        )
+
+    elif isinstance(
+        error,
+        app_commands.CommandInvokeError
+    ):
+        print(f"Error ejecutando comando: {error.original}")
+        mensaje = (
+            "Ocurrió un error al ejecutar el comando. "
+            "Revisá los registros del bot."
+        )
+
+    else:
+        print(f"Error slash: {error}")
+        mensaje = "Ocurrió un error al ejecutar el comando."
+
+    if interaction.response.is_done():
+        await interaction.followup.send(
+            mensaje,
+            ephemeral=True
+        )
+    else:
+        await interaction.response.send_message(
+            mensaje,
+            ephemeral=True
+        )
 
 
 # ==========================================
@@ -599,3 +988,4 @@ if not TOKEN:
 keep_alive()
 
 bot.run(TOKEN)
+        
